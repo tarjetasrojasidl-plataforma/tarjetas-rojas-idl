@@ -76,7 +76,7 @@ table{border-collapse:collapse;width:100%;min-width:1560px}
 th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px}
 th{background:var(--surface2);font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);position:sticky;top:0}
 th[data-act=sort]{cursor:pointer;user-select:none;white-space:nowrap}th[data-act=sort]:hover{background:var(--line);color:var(--text)}
-tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface2)}
+body.pub tbody tr{cursor:default}tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface2)}
 td.desc{max-width:340px}.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .mono{font-variant-numeric:tabular-nums;white-space:nowrap}.muted{color:var(--muted)}.red{color:var(--red)}
 .form{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
@@ -123,7 +123,7 @@ label.f input,label.f select,label.f textarea{font-weight:400;color:var(--text)}
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#inicio"><div class="sq"></div><div><b>Gestión de Mantenimiento y SSGG</b><small>ID Logistics · Noviciado</small></div></a>
+  <a class="brand" href="#panel"><div class="sq"></div><div><b>Gestión de Mantenimiento y SSGG</b><small>ID Logistics · Noviciado</small></div></a>
   <nav id="nav"></nav>
   <div class="who" id="who"></div>
 </header>
@@ -155,7 +155,7 @@ try{
       if(!cs.exists())throw {code:'contador',message:'la plataforma aún no está inicializada (falta el contador de folios). Avísale al administrador.'};
       const n=(cs.data().n||0)+1;tx.update(cr,{n});
       tx.set(F.doc(fs,path),Object.assign({},data,{num:n,creadoTs:F.serverTimestamp()}));
-      (extra||[]).forEach(e=>tx.set(F.doc(fs,e[0]),e[1]));return n}),
+      (extra||[]).forEach(e=>tx.set(F.doc(fs,e[0]),typeof e[1]==='function'?e[1](n):e[1]));return n}),
     batch:async ops=>{for(let i=0;i<ops.length;i+=400){const b=F.writeBatch(fs);for(const o of ops.slice(i,i+400)){const r=F.doc(fs,o[1]);if(o[0]==='set')b.set(r,o[2]);else if(o[0]==='update')b.update(r,o[2]);else b.delete(r)}await b.commit()}},
     onAuth:cb=>U.onAuthStateChanged(auth,cb),
     signIn:(e,p)=>U.signInWithEmailAndPassword(auth,e,p),
@@ -273,8 +273,8 @@ var MODS=[
  {id:'tr',label:'Tarjetas rojas',pages:[['panel','Panel'],['tarjetas','Tarjetas'],['nueva','+ Nueva tarjeta']]},
  {id:'val',label:'Validación de proveedores',pages:[['val-panel','Panel'],['trabajos','Trabajos'],['nuevo-trabajo','+ Registrar trabajo']]},
  {id:'adm',label:'Administración',pages:[['mantenedores','Mantenedores'],['usuarios','Usuarios'],['datos','Datos']]}];
-var MODS_PUB=[{id:'inicio',label:'Inicio',pages:[['inicio','Inicio']]},{id:'rep',label:'Reportar condición',pages:[['nueva','+ Nueva tarjeta']]}];
-function mods(){if(!S.reader)return MODS_PUB;return MODS.map(function(m){return m.id!=='adm'?m:{id:m.id,label:m.label,pages:m.pages.filter(function(p){return p[0]!=='usuarios'||S.sa})}})}
+var MODS_PUB=[{id:'tr',label:'Panel',pages:[['panel','Panel']]},{id:'rep',label:'Reportar condición',pages:[['nueva','+ Nueva tarjeta']]}];
+function mods(){var M=S.member?MODS:MODS.filter(function(m){return m.id!=='adm'});return M.map(function(m){return {id:m.id,label:m.label,pages:m.pages.filter(function(p){return (p[0]!=='usuarios'||S.sa)&&(p[0]!=='nuevo-trabajo'||S.member)})}})}
 function routes(){var r=[];mods().forEach(function(m){m.pages.forEach(function(p){r.push(p[0])})});return r}
 function modOf(r){var M=mods();for(var i=0;i<M.length;i++){if(M[i].pages.some(function(p){return p[0]===r}))return M[i]}return M[0]}
 var ROLES={admin:'Administrador',coordinador:'Supervisor de mantenimiento',usuario:'Consulta'};
@@ -283,7 +283,7 @@ function renderNav(){var m=modOf(S.route),M=mods();
   var sn=$('#subnav');sn.hidden=(m.pages.length<2);
   sn.innerHTML=m.pages.map(function(p){var n=p[0]==='tarjetas'?' ('+S.tarjetas.size+')':p[0]==='trabajos'?' ('+S.trabajos.size+')':'';return '<a href="#'+p[0]+'" class="'+(S.route===p[0]?'on ':'')+((p[0]==='nueva'||p[0]==='nuevo-trabajo')?'cta':'')+'">'+esc(p[1]+n)+'</a>'}).join('');
   $('#who').innerHTML=(S.me?'<span>'+esc(S.me.name)+'</span>':'')+'<span class="badge '+(S.admin?'b-CER':'b-gen')+'">'+esc(ROLES[S.rol]||(S.me?'Sin rol asignado':'Acceso público'))+'</span>'+(S.me?'<button class="btn sm" data-act="logout">Salir</button>':'<button class="btn sm" data-act="login">Ingresar</button>')}
-function route(){var h=(location.hash||'#inicio').slice(1);if(routes().indexOf(h)<0)h='inicio';S.route=h;renderNav();
+function route(){var h=(location.hash||'#panel').slice(1);if(routes().indexOf(h)<0)h=routes()[0];S.route=h;renderNav();
   var f={inicio:renderInicio,panel:renderPanel,tarjetas:renderTarjetas,nueva:renderNueva,mantenedores:renderMt,usuarios:renderUsuarios,datos:renderDatos,'val-panel':renderValPanel,trabajos:renderTrabajos,'nuevo-trabajo':renderNuevoTrabajo}[h];f()}
 function refresh(){renderNav();var r=S.route;
   if(r==='inicio')renderInicio();else if(r==='panel')renderPanel();else if(r==='tarjetas')renderTable();else if(r==='mantenedores')renderMt(true);else if(r==='usuarios')renderUsuarios();else if(r==='val-panel')renderValPanel();else if(r==='trabajos')renderTrabTable();
@@ -328,8 +328,8 @@ function renderPanel(){
   var chip=function(k,l,n){return '<label class="chip'+(P[k]?' on':'')+'"><input type="checkbox" data-p="'+k+'"'+(P[k]?' checked':'')+'>'+l+' ('+n+')</label>'};
   var planTxt=function(x){var f=x.r.g.fechaCierrePlan;if(!f)return '<span class="muted">Sin plan</span>';var n=daysBetween(td,f);
     return fd(f)+' '+(x.vencida?'<span class="badge b-Alta">Vencida hace '+(-n)+' d</span>':x.porv?'<span class="badge b-Media">'+(n===0?'Vence hoy':'Vence en '+n+' d')+'</span>':'')};
-  var prTable=pr.length?'<div class="tw" style="border:0"><table style="min-width:980px"><thead><tr><th>Folio</th><th>Criticidad</th><th>Estado</th><th>Descripción</th><th>Área / sector</th><th>Cierre planificado</th><th>Etapa</th><th>Inversión</th></tr></thead><tbody>'
-    +pr.slice(0,25).map(function(x){var r=x.r;return '<tr data-act="open" data-id="'+esc(r.id)+'"><td class="mono"><b>'+folio(r.t.num)+'</b></td><td>'+critBadge(r.crit)+'</td><td>'+estBadge(r.estado)+'</td><td class="desc"><div class="clamp">'+esc(r.t.descripcion)+'</div>'+(r.stop?'<span class="badge b-stop">Stopper activo</span>':'')+'</td><td>'+esc(r.t.area||'—')+'<div class="muted">'+esc(r.t.sector||'')+'</div></td><td class="mono">'+planTxt(x)+'</td><td>'+esc(r.g.etapa||'—')+'</td><td class="mono">'+(x.inv?'<span class="badge b-PRO">Sí</span> '+fm(r.g.monto):'<span class="muted">No</span>')+'</td></tr>'}).join('')+'</tbody></table></div>'+(pr.length>25?'<div class="muted" style="margin-top:8px">Mostrando 25 de '+pr.length+'. Ver el resto en <a href="#tarjetas">Tarjetas</a>.</div>':'')
+  var prTable=pr.length?'<div class="tw" style="border:0"><table style="min-width:980px"><thead><tr><th>Folio</th><th>Criticidad</th><th>Estado</th><th>'+(S.reader?'Descripción':'Categoría')+'</th><th>Área / sector</th><th>Cierre planificado</th><th>Etapa</th><th>Inversión</th></tr></thead><tbody>'
+    +pr.slice(0,25).map(function(x){var r=x.r;return '<tr data-act="open" data-id="'+esc(r.id)+'"><td class="mono"><b>'+folio(r.t.num)+'</b></td><td>'+critBadge(r.crit)+'</td><td>'+estBadge(r.estado)+'</td><td class="desc"><div class="clamp">'+(S.reader?esc(r.t.descripcion):'<span class="muted">'+esc(r.t.categoria||'—')+'</span>')+'</div>'+(r.stop?'<span class="badge b-stop">Stopper activo</span>':'')+'</td><td>'+esc(r.t.area||'—')+'<div class="muted">'+esc(r.t.sector||'')+'</div></td><td class="mono">'+planTxt(x)+'</td><td>'+esc(r.g.etapa||'—')+'</td><td class="mono">'+(x.inv?'<span class="badge b-PRO">Sí</span> '+fm(r.g.monto):'<span class="muted">No</span>')+'</td></tr>'}).join('')+'</tbody></table></div>'+(pr.length>25?'<div class="muted" style="margin-top:8px">Mostrando 25 de '+pr.length+'. Ver el resto en <a href="#tarjetas">Tarjetas</a>.</div>':'')
     :'<div class="muted">No hay tarjetas que cumplan los criterios seleccionados.</div>';
   /* inversión */
   var wInv=function(est){return rows.filter(function(r){return r.estado===est&&r.g.requiereInversion})};
@@ -339,12 +339,12 @@ function renderPanel(){
   var invHtml='<div class="inv"><div class="tile"><div class="muted">Inversión pendiente de realizar (en proceso)</div><div class="big">'+fm0(sumM(iPro))+'</div><div class="muted">'+iPro.length+' tarjeta'+(iPro.length===1?'':'s')+' en proceso</div></div>'
     +'<div class="tile ok"><div class="muted">Monto ya invertido (tarjetas cerradas)</div><div class="big">'+fm0(sumM(iCer))+'</div><div class="muted">'+iCer.length+' tarjeta'+(iCer.length===1?'':'s')+' cerrada'+(iCer.length===1?'':'s')+' con inversión</div></div></div>'
     +'<p class="muted" style="margin:12px 0 0">'+(iPen.length?'Además hay <b>'+fm0(sumM(iPen))+'</b> en '+iPen.length+' tarjeta'+(iPen.length===1?'':'s')+' PENDIENTE'+(iPen.length===1?'':'S')+' aún no iniciadas. ':'')+(sinMonto?'<span class="red">'+sinMonto+' tarjeta'+(sinMonto===1?'':'s')+' con inversión sin monto cargado.</span>':'')+'</p>'
-    +(topPro.length?'<div class="tw" style="border:0;margin-top:10px"><table style="min-width:640px"><thead><tr><th>Folio</th><th>Descripción</th><th>Etapa</th><th>Monto</th></tr></thead><tbody>'+topPro.map(function(r){return '<tr data-act="open" data-id="'+esc(r.id)+'"><td class="mono"><b>'+folio(r.t.num)+'</b></td><td class="desc"><div class="clamp">'+esc(r.t.descripcion)+'</div></td><td>'+esc(r.g.etapa||'—')+'</td><td class="mono">'+fm(r.g.monto)+'</td></tr>'}).join('')+'</tbody></table></div>':'');
-  var h=banner()+'<h1>Tarjetas rojas · Panel de gestión</h1><p class="sub">Estado en línea de las tarjetas rojas. Se actualiza solo cuando alguien registra o gestiona un requerimiento.</p>';
+    +(topPro.length?'<div class="tw" style="border:0;margin-top:10px"><table style="min-width:640px"><thead><tr><th>Folio</th><th>'+(S.reader?'Descripción':'Categoría')+'</th><th>Etapa</th><th>Monto</th></tr></thead><tbody>'+topPro.map(function(r){return '<tr data-act="open" data-id="'+esc(r.id)+'"><td class="mono"><b>'+folio(r.t.num)+'</b></td><td class="desc"><div class="clamp">'+(S.reader?esc(r.t.descripcion):'<span class="muted">'+esc(r.t.categoria||'—')+'</span>')+'</div></td><td>'+esc(r.g.etapa||'—')+'</td><td class="mono">'+fm(r.g.monto)+'</td></tr>'}).join('')+'</tbody></table></div>':'');
+  var h=banner()+(S.member?'':'<a class="card" href="#nueva" style="display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;text-decoration:none;color:inherit;border-left:6px solid var(--red);margin-bottom:16px"><div><b style="font-size:16px;color:var(--brand)">¿Viste una condición insegura o falta algo en tu área?</b><div class="muted">Registra una tarjeta roja para mantención o servicios generales. No necesitas cuenta y puede ser confidencial.</div></div><span class="btn pri">Reportar condición →</span></a>')+'<h1>Tarjetas rojas · Panel de gestión</h1><p class="sub">'+(true?'Estado en línea de las tarjetas rojas. Se actualiza solo cuando alguien registra o gestiona un requerimiento.':'Estado en línea de las tarjetas rojas de CD Noviciado. El detalle de cada tarjeta es visible solo para supervisores.')+'</p>';
   if(!rows.length&&S.loaded.t&&S.loaded.g)h+='<div class="note">Aún no hay tarjetas. '+(S.admin?'Ve a <a href="#datos">Datos</a> para importar el histórico, o crea una con “+ Nueva tarjeta”.':'Crea la primera con “+ Nueva tarjeta”.')+'</div>';
   h+='<div class="grid kpis" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">'
     +kpi('brand',rows.length,'Tarjetas rojas levantadas',u30+' en los últimos 30 días')
-    +kpi('accent',sinRev,'Sin asignar (sin revisar por el coordinador)',sinRev?'Pendientes de evaluación · ver tarjetas':'Todo evaluado','goto-sin')+'</div>';
+    +kpi('accent',sinRev,'Sin asignar (sin revisar por el coordinador)',sinRev?'Pendientes de evaluación'+(S.reader?' · ver tarjetas':''):'Todo evaluado',S.reader?'goto-sin':'')+'</div>';
   h+='<div class="grid cols">'
     +'<div class="card"><h2>Por estado</h2>'+bars(est)+'</div>'
     +'<div class="card"><h2>Abiertas por criticidad</h2>'+bars(crit)+'</div>'
@@ -414,13 +414,14 @@ function createCard(btn){if(!S.fx){toast('Sin conexión a la base de datos.');re
     imgs.forEach(function(im,i){var aid=S.db.collection('adjuntos').newId(),nom=files[i].name||('foto-'+(i+1)+'.jpg');
       extra.push(['adjuntos/'+aid,{cardId:id,origen:'plataforma',assetId:aid,nombre:nom,mime:'image/jpeg',kb:im.kb,tipoDoc:'Evidencia fotográfica',creadoEn:Date.now(),autorId:S.me?S.me.id:null,por:v.informante==='CONFIDENCIAL'?'Confidencial':(v.informante||'Formulario')}]);
       extra.push(['archivos/'+aid,{data:im.data,mime:'image/jpeg',nombre:nom}])});
+    extra.push(['panel/'+id,function(n){return {num:n,fechaDeteccion:v.fechaDeteccion,area:v.area,sector:v.sector,categoria:v.categoria}}]);
     return S.fx.createNumbered('tarjetas','tarjetas/'+id,t,extra)}).then(function(n){
       if(S.reader){toast('Tarjeta '+folio(n)+' registrada');location.hash='#tarjetas'}
       else $('#view').innerHTML='<div class="card" style="max-width:640px"><h1>Tarjeta '+folio(n)+' registrada</h1><p>Gracias por reportar. El supervisor de mantenimiento revisará tu tarjeta y la evaluará.</p><p class="muted">Guarda el folio por si necesitas consultar por ella.</p><button class="btn pri" data-act="nueva-otra">Registrar otra tarjeta</button></div>';
   }).catch(function(er){btn.disabled=false;btn.textContent='Registrar tarjeta';toast('No se pudo guardar: '+errTxt(er))})}
 
 /* ====== Detalle de tarjeta ====== */
-function openCard(id){var t=S.tarjetas.get(id);if(!t)return;S.openId=id;S.openKind='card';S.editReport=false;S.tlFilter='';S.items=[];buildModal();$('#modal').hidden=false;$('#panel').scrollTop=0;
+function openCard(id){if(!S.reader)return;var t=S.tarjetas.get(id);if(!t)return;S.openId=id;S.openKind='card';S.editReport=false;S.tlFilter='';S.items=[];buildModal();$('#modal').hidden=false;$('#panel').scrollTop=0;
   if(S.unsubItems)S.unsubItems();try{S.unsubItems=S.db.collection('seguimiento/'+id+'/items').onSnapshot(function(s){S.items=s.docs.map(function(d){return Object.assign({id:d.id},d.data())}).sort(function(a,b){return (b.fecha||'').localeCompare(a.fecha||'')||(b.creadoEn||0)-(a.creadoEn||0)});renderTimeline()},function(){})}catch(e){}}
 function closeModal(){$('#modal').hidden=true;S.openId=null;S.openKind='';if(S.unsubItems){S.unsubItems();S.unsubItems=null}}
 function dl(rows){return '<dl class="dl">'+rows.map(function(r){return '<dt>'+esc(r[0])+'</dt><dd>'+r[1]+'</dd>'}).join('')+'</dl>'}
@@ -816,23 +817,38 @@ function renderCardTrab(){var box=$('#c-trab');if(!box)return;var id=S.openId,li
   box.innerHTML=(list.length?'<div class="tl">'+list.map(function(x){return '<div class="ev paso" style="cursor:pointer" data-act="open-trab" data-id="'+esc(x.id)+'"><div class="hd"><b>'+tfolio(x.t.num)+'</b>'+vBadge(x.e)+'<span>'+esc(x.t.proveedor||'')+'</span><span class="mono" style="margin-left:auto">'+fm(x.t.montoCobrado)+'</span></div><p>'+esc((x.t.descripcion||'').slice(0,160))+'</p></div>'}).join('')+'</div>':'<div class="muted">Ningún trabajo de proveedor asociado a esta tarjeta.</div>')
    +(S.admin?'<div style="margin-top:10px"><button class="btn sm" data-act="new-trab-for">+ Registrar trabajo de proveedor para esta tarjeta</button></div>':'')}
 
+/* ====== Panel público: copia sin datos personales en la colección "panel" ====== */
+var PUB_G=['flujo','criticidad','estado','etapa','fechaInicio','fechaCierrePlan','fechaCierreReal'];
+function pubRow(id){var t=S.tarjetas.get(id)||{},g=S.gestion.get(id)||{};var o={num:t.num||0,fechaDeteccion:t.fechaDeteccion||'',area:t.area||'',sector:t.sector||'',categoria:t.categoria||''};
+  PUB_G.forEach(function(k){if(g[k])o[k]=g[k]});if(g.requiereInversion){o.requiereInversion=true;o.monto=g.monto||0}if(g.stoppersAbiertos)o.stoppersAbiertos=g.stoppersAbiertos;return o}
+function canon(o){var r={};Object.keys(o||{}).sort().forEach(function(k){r[k]=o[k]});return JSON.stringify(r)}
+var pubT=null;
+function schedulePubSync(){if(!S.admin||!S.fx||!S.loaded.t||!S.loaded.g||!S.pubLoaded)return;clearTimeout(pubT);pubT=setTimeout(pubSync,1500)}
+function pubSync(){if(!S.admin)return;var ops=[];S.tarjetas.forEach(function(t,id){var o=pubRow(id);if(canon(S.pub.get(id))!==canon(o))ops.push(['set','panel/'+id,o])});
+  S.pub.forEach(function(v,id){if(!S.tarjetas.has(id))ops.push(['delete','panel/'+id])});if(ops.length)S.fx.batch(ops).catch(function(){})}
+function subPublic(){subs.push(S.db.collection('panel').onSnapshot(function(s){var T=new Map(),G=new Map();
+    s.docs.forEach(function(d){var v=d.data();T.set(d.id,{num:v.num,fechaDeteccion:v.fechaDeteccion,area:v.area,sector:v.sector,categoria:v.categoria});var g={};PUB_G.concat(['requiereInversion','monto','stoppersAbiertos']).forEach(function(k){if(v[k]!=null)g[k]=v[k]});G.set(d.id,g)});
+    S.tarjetas=T;S.gestion=G;S.loaded={t:true,g:true};refresh()},function(e){S.err='Error de lectura: '+errTxt(e);refresh()}))}
+
 /* ====== Arranque ====== */
 var subs=[],uUnsub=null,loadTimer=null;
 function unsubAll(){subs.forEach(function(u){try{u()}catch(e){}});subs=[]}
 function done(){if(S.loaded.t&&S.loaded.g){clearTimeout(loadTimer);if(S.err&&/contactar/.test(S.err))S.err=''}}
-function applyRol(){S.reader=!!S.rol;S.admin=S.rol==='coordinador'||S.rol==='admin';S.sa=S.rol==='admin'}
+function applyRol(){S.reader=true;S.member=!!S.rol;S.admin=S.rol==='coordinador'||S.rol==='admin';S.sa=S.rol==='admin'}
 function resub(){unsubAll();S.tarjetas=new Map();S.gestion=new Map();S.adj=new Map();S.adjN={};S.trabajos=new Map();S.valid=new Map();S.users=new Map();
   if(!$('#modal').hidden&&S.openKind!=='login')closeModal();
-  if(!S.reader){S.loaded={t:true,g:true};route();return}
+  S.pub=new Map();S.pubLoaded=false;
+  if(!S.reader){S.loaded={t:false,g:false};subPublic();route();return}
   S.loaded={t:false,g:false};clearTimeout(loadTimer);
   loadTimer=setTimeout(function(){if(!(S.loaded.t&&S.loaded.g)){S.err='No se pudo contactar la base de datos todavía; los datos mostrados pueden estar desactualizados.';refresh()}},10000);
   var onErr=function(e){S.err='Error de lectura: '+errTxt(e);refresh()};
   var col=function(name,fn){subs.push(S.db.collection(name).onSnapshot(fn,onErr))};
-  col('tarjetas',function(s){var m=new Map();s.docs.forEach(function(d){m.set(d.id,d.data())});S.tarjetas=m;S.loaded.t=true;done();refresh()});
-  col('gestion',function(s){var m=new Map();s.docs.forEach(function(d){m.set(d.id,d.data())});S.gestion=m;S.loaded.g=true;done();refresh()});
+  col('tarjetas',function(s){var m=new Map();s.docs.forEach(function(d){m.set(d.id,d.data())});S.tarjetas=m;S.loaded.t=true;done();refresh();schedulePubSync()});
+  col('gestion',function(s){var m=new Map();s.docs.forEach(function(d){m.set(d.id,d.data())});S.gestion=m;S.loaded.g=true;done();refresh();schedulePubSync()});
   col('adjuntos',function(s){var m=new Map(),n={};s.docs.forEach(function(d){var v=d.data();m.set(d.id,v);n[v.cardId]=(n[v.cardId]||0)+1});S.adj=m;S.adjN=n;refresh();if(S.openId&&!$('#modal').hidden)renderAdj()});
   col('trabajos',function(s){var m=new Map();s.docs.forEach(function(d){m.set(d.id,d.data())});S.trabajos=m;refresh();if(S.openId&&S.openKind==='card'&&!$('#modal').hidden)renderCardTrab()});
   col('validaciones',function(s){var m=new Map();s.docs.forEach(function(d){m.set(d.id,d.data())});S.valid=m;refresh();if(S.openKind==='card'&&!$('#modal').hidden)renderCardTrab()});
+  if(S.admin)col('panel',function(s){var m=new Map();s.docs.forEach(function(d){m.set(d.id,d.data())});S.pub=m;S.pubLoaded=true;schedulePubSync()});
   if(S.sa)col('usuarios',function(s){var m=new Map();s.docs.forEach(function(d){m.set(d.id,d.data())});S.users=m;if(S.route==='usuarios')renderUsuarios()});
   route()}
 function onUser(u){if(uUnsub){uUnsub();uUnsub=null}
